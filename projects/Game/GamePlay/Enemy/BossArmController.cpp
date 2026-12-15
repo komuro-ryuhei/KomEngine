@@ -9,21 +9,34 @@ void BossArmController::StartArmCamera() {
 	active_ = true;
 	t_ = 0.0f;
 
-	// 元の向き保存
+	// 元の向き・位置保存
 	savedRot_ = camera_->GetRotate();
+	savedPos_ = camera_->GetTranaslate();
 
 	// 腕方向の目標回転を計算
-	Vector3 camPos = camera_->GetTranaslate();
 	Vector3 armPos = boss_->GetCurrentArmWorldPos();
 
-	Vector3 to = MyMath::Normalize(armPos - camPos);
+	Vector3 to = MyMath::Normalize(armPos - savedPos_);
 	float pitch = -std::asin(to.y);
 	float yaw = std::atan2(to.x, to.z);
 
 	Vector3 fullLook{ pitch, yaw, 0.0f };
 
-	// 「ガッツリ向ける」んじゃなく、少しだけ腕方向を混ぜた角度を作る
+	// 少しだけ腕方向を見る
 	targetRot_ = MyMath::Lerp(savedRot_, fullLook, params_.lookWeight);
+
+	// カメラ位置も少しだけ腕側へ寄せる
+	Vector3 moveDir = armPos - savedPos_;
+	moveDir.y = 0.0f;
+
+	if (MyMath::Length(moveDir) > 0.001f) {
+		moveDir = MyMath::Normalize(moveDir);
+	}
+	else {
+		moveDir = { 0.0f, 0.0f, 0.0f };
+	}
+
+	targetPos_ = savedPos_ + moveDir * params_.moveDistance;
 }
 
 void BossArmController::UpdateIntro(float dt) {
@@ -32,7 +45,9 @@ void BossArmController::UpdateIntro(float dt) {
 
 	t_ += dt / params_.introTime;
 	float t = MyMath::Clamp01(t_);
+
 	camera_->SetRotate(MyMath::Lerp(savedRot_, targetRot_, t));
+	camera_->SetTranslate(MyMath::Lerp(savedPos_, targetPos_, t));
 }
 
 void BossArmController::UpdateOutro(float dt) {
@@ -41,9 +56,13 @@ void BossArmController::UpdateOutro(float dt) {
 
 	t_ += dt / params_.outroTime;
 	float t = MyMath::Clamp01(t_);
+
 	camera_->SetRotate(MyMath::Lerp(targetRot_, savedRot_, t));
+	camera_->SetTranslate(MyMath::Lerp(targetPos_, savedPos_, t));
 
 	if (t >= 1.0f) {
+		camera_->SetRotate(savedRot_);
+		camera_->SetTranslate(savedPos_);
 		active_ = false;
 		t_ = 0.0f;
 	}
@@ -53,11 +72,11 @@ void BossArmController::Update(float dt, bool canControlCamera) {
 
 	if (!camera_ || !boss_) return;
 
-	// カメラ触れないなら、状態だけ最低限リセット/追従させる
+	// カメラを触れない状況になったら即座に戻す
 	if (!canControlCamera) {
-		// 腕攻撃が終わってるのに active が残ってるケースを潰す
-		if (active_ && !boss_->IsExtending()) {
-			// もう腕が戻ってるなら強制的に終了
+		if (active_) {
+			camera_->SetRotate(savedRot_);
+			camera_->SetTranslate(savedPos_);
 			active_ = false;
 			t_ = 0.0f;
 		}
@@ -71,11 +90,11 @@ void BossArmController::Update(float dt, bool canControlCamera) {
 
 	if (!active_) return;
 
-	// 腕が伸びている間：ターゲット方向へ「じわっ」と向ける
+	// 腕が伸びている間
 	if (boss_->IsExtending()) {
 		UpdateIntro(dt);
 	}
-	// 腕が戻り始めたら：元の向きへ戻す
+	// 戻り
 	else {
 		UpdateOutro(dt);
 	}
@@ -85,14 +104,14 @@ void BossArmController::LoadParamsFromJson(const std::string& path)
 {
 	std::ifstream file(path);
 	if (file.fail()) {
-		// ファイルが無ければデフォルトのまま
 		return;
 	}
 
 	nlohmann::json j;
 	try {
 		file >> j;
-	} catch (...) {
+	}
+	catch (...) {
 		return;
 	}
 
@@ -105,21 +124,21 @@ void BossArmController::SaveParamsToJson(const std::string& path)
 {
 	nlohmann::json j;
 
-	// 既存ファイルがあれば読み込んでから上書き
 	{
 		std::ifstream ifs(path);
 		if (!ifs.fail()) {
 			try {
 				ifs >> j;
-			} catch (...) {
+			}
+			catch (...) {
 				j = nlohmann::json::object();
 			}
-		} else {
+		}
+		else {
 			j = nlohmann::json::object();
 		}
 	}
 
-	// armAttack の JSON を構築
 	nlohmann::json armJson;
 	params_.SaveJSON(armJson);
 	j["armAttack"] = armJson;
