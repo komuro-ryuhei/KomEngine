@@ -696,6 +696,7 @@ void GameScene::UpdateBattleSystems(float dt) {
 		attackManager_->Update(dt, f);
 	}
 
+	UpdateArmFocusEffect(dt);
 	UpdateRushSpeedLine(dt);
 
 	if (leftTargetShakeTime_ > 0.0f) {
@@ -1020,6 +1021,22 @@ void GameScene::ChangePostEffect() {
 			speedLineLineCount_,   // 線の数
 			speedLineLineWidth_,   // 線の太さ
 			2.5f                   // 流れる速さ
+		);
+
+		return;
+	}
+
+	// ============================================================
+	// 3.5. 腕攻撃中の弱め集中線
+	// ============================================================
+	if (armFocusVfxActive_ && armFocusVfxIntensity_ > 0.01f) {
+		offscreen->SetPostEffect("SpeedLine");
+
+		offscreen->SetPostEffectParam(
+			armFocusVfxIntensity_,
+			armFocusVfxLineCount_,
+			armFocusVfxLineWidth_,
+			armFocusVfxFlowSpeed_
 		);
 
 		return;
@@ -2030,4 +2047,73 @@ void GameScene::UpdateRushSpeedLine(float dt) {
 	speedLineActive_ = false;
 	speedLineTimer_ = 0.0f;
 	speedLineIntensity_ = 0.0f;
+}
+
+void GameScene::UpdateArmFocusEffect(float dt) {
+
+	if (!boss_) {
+		armFocusVfxActive_ = false;
+		armFocusVfxIntensity_ = 0.0f;
+		return;
+	}
+
+	// =====================================================
+	// 片腕攻撃
+	// =====================================================
+	const bool isSingleArmAttack =
+		boss_->IsArmComboActive() &&
+		boss_->IsExtending() &&
+		(
+			boss_->IsLeftArmAttacking() ||
+			boss_->IsRightArmAttacking()
+			);
+
+	// =====================================================
+	// 両手攻撃
+	// IsExtending() は片腕側の状態を見るため、
+	// 両手では使わない
+	// =====================================================
+	const bool isBothHandsAttack =
+		boss_->IsArmComboActive() &&
+		boss_->IsBothHandsAttacking();
+
+	// 腕攻撃演出を出すか
+	const bool isArmAttack =
+		isSingleArmAttack ||
+		isBothHandsAttack;
+
+	// 両手は片腕より少し強くする
+	float targetIntensity = 0.0f;
+
+	if (isBothHandsAttack) {
+		targetIntensity = 0.42f;
+	}
+	else if (isSingleArmAttack) {
+		targetIntensity = armFocusVfxMaxIntensity_;
+	}
+
+	const float blendSpeed =
+		isArmAttack
+		? armFocusVfxInSpeed_
+		: armFocusVfxOutSpeed_;
+
+	const float t =
+		MyMath::Clamp01(dt * blendSpeed);
+
+	armFocusVfxIntensity_ =
+		MyMath::Lerp(
+			armFocusVfxIntensity_,
+			targetIntensity,
+			t
+		);
+
+	// 完全に消えたら0固定
+	if (!isArmAttack &&
+		armFocusVfxIntensity_ < 0.01f) {
+
+		armFocusVfxIntensity_ = 0.0f;
+	}
+
+	armFocusVfxActive_ =
+		armFocusVfxIntensity_ > 0.01f;
 }

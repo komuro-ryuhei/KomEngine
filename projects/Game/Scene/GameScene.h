@@ -363,6 +363,16 @@ private:
 	float speedLineLineCount_ = 120.0f;
 	float speedLineLineWidth_ = 0.035f;
 
+	// 腕攻撃用の集中線演出
+	bool armFocusVfxActive_ = false;
+	float armFocusVfxIntensity_ = 0.0f;
+	float armFocusVfxMaxIntensity_ = 0.32f;
+	float armFocusVfxLineCount_ = 80.0f;
+	float armFocusVfxLineWidth_ = 0.028f;
+	float armFocusVfxFlowSpeed_ = 1.8f;
+	float armFocusVfxInSpeed_ = 10.0f;
+	float armFocusVfxOutSpeed_ = 12.0f;
+
 private:
 
 	void InitIntro();
@@ -403,5 +413,9 @@ private:
 	// 
 	void BossAttackSelectImGui();
 
+	// 集中線演出の更新
 	void UpdateRushSpeedLine(float dt);
+
+	// 腕攻撃用の集中線演出の更新
+	void UpdateArmFocusEffect(float dt);
 };
