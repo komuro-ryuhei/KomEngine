@@ -15,5 +15,8 @@ std::unique_ptr<IScene> SceneFactory::CreateScene(const std::string& sceneName) 
 	} else if (sceneName == "QR") {
 		return std::make_unique<QRCodeScene>();
 	}
+	if (sceneName == "ND") {
+		return std::make_unique<NDScene>();
+	}
 	return nullptr;
 }

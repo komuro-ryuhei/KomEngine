@@ -189,6 +189,7 @@ powershell -ExecutionPolicy Bypass -File "$(ProjectDir)Tools\ConvertTextures.ps1
     <ClCompile Include="Game\Entity\Player\PlayerBullet.cpp" />
     <ClCompile Include="Engine\Base\OffscreenRendering\OffscreenRendering.cpp" />
     <ClCompile Include="Game\Scene\QRCodeScene.cpp" />
+    <ClCompile Include="Game\Scene\NDScene.cpp" />
     <ClCompile Include="Game\UI\PlayerHpUI.cpp" />
     <ClCompile Include="Game\UI\PlayerUI.cpp" />
   </ItemGroup>
@@ -280,6 +281,7 @@ powershell -ExecutionPolicy Bypass -File "$(ProjectDir)Tools\ConvertTextures.ps1
     <ClInclude Include="Game\UI\PlayerUI.h" />
     <ClInclude Include="struct.h" />
     <ClInclude Include="Game\Scene\TitleScene.h" />
+    <ClInclude Include="Game\Scene\NDScene.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj">

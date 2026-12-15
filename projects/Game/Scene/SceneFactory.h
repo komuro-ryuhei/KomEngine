@@ -8,6 +8,7 @@
 #include "Game/Scene/GameOverScene.h"
 #include "Game/Scene/ParticleEditScene.h"
 #include "Game/Scene/QRCodeScene.h"
+#include "Game/Scene/NDScene.h"
 
 class SceneFactory : public AbstractSceneFactory {
 
